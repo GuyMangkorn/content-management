@@ -61,3 +61,32 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 ---
 
 **These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+
+---
+
+## Project Context & Conventions
+
+Unified content publishing and analytics hub for **YouTube** (Google OAuth, YouTube Data API v3, YouTube Analytics API), **TikTok** (TikTok Developer Login Kit & Content Posting API), and **Instagram** (Meta Developer Instagram Graph API), with an MCP server for AI agents.
+
+### Package Boundaries
+
+- `apps/web` — Next.js App Router UI and public platform-verification pages (`/`, `/terms`, `/privacy`, `/data-deletion`, plus `public/` for domain verification files).
+- `apps/api` — Hono (Node/TS) server for OAuth callbacks (`/oauth/:platform/callback`) and platform API routes.
+- `apps/mcp` — `stdio` MCP server exposing tools to AI agents.
+- `packages/db` — Shared SQLite + Drizzle ORM (`@libsql/client`) schema and client (`@content-management/db`).
+
+Keep shared platform logic and DB access in workspace `packages/*` so `apps/api` and `apps/mcp` reuse the same implementation rather than duplicating calls.
+
+### Technical & Security Invariants
+
+- **Module resolution:** `packages/db`, `apps/api`, and `apps/mcp` use ESM with `NodeNext` — use `.js` extensions on relative imports in TypeScript source files.
+- **Token handling:** Keep `accessToken` and `refreshToken` strictly server-side. Explicitly select non-secret columns in API responses and MCP tool outputs.
+- **Platform verification:** Keep `/`, `/terms`, `/privacy` (including the Google API Services Limited Use disclosure), `/data-deletion`, and verification files in `apps/web/public/` publicly accessible without authentication.
+- **Database changes:** Update `packages/db/src/schema.ts` as the single source of truth, then run `pnpm db:push` (or `pnpm db:generate` for migrations).
+
+### Verification & Pointers
+
+- Run `pnpm build && pnpm typecheck` from the repo root before finishing code changes.
+- Read [README.md](README.md) for local setup, database commands, and MCP client configuration.
+- Read [.env.example](.env.example) for required environment variables and OAuth redirect URIs.
+
